@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love FaceLock Dashboard</title>
+    <style>
+        :root {
+            --bg: #101214;
+            --panel: #181c20;
+            --panel-strong: #20262b;
+            --line: #303840;
+            --text: #edf1f3;
+            --muted: #9aa6ad;
+            --blue: #4aa3ff;
+            --green: #43d17a;
+            --amber: #ffbd4a;
+            --red: #ff5d63;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        header {
+            border-bottom: 1px solid var(--line);
+            background: #14181b;
+        }
+
+        .topbar {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 18px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.45rem;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        .subtitle {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        main {
+            width: min(1180px, calc(100% - 32px));
+            margin: 22px auto;
+            display: grid;
+            grid-template-columns: minmax(280px, 0.95fr) minmax(320px, 1.25fr);
+            gap: 18px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .panel h2 {
+            margin: 0 0 14px;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .face-panel {
+            min-height: 420px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #face-container {
+            flex: 1;
+            min-height: 320px;
+            border: 1px dashed #46515a;
+            border-radius: 8px;
+            background: #0d0f11;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #face-image {
+            display: none;
+            width: 100%;
+            height: 100%;
+            max-height: 360px;
+            object-fit: contain;
+        }
+
+        #no-face-msg {
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .metric {
+            background: var(--panel-strong);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 16px;
+            min-height: 112px;
+        }
+
+        .metric.wide {
+            grid-column: 1 / -1;
+        }
+
+        .label {
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .value {
+            margin-top: 10px;
+            font-size: 2rem;
+            font-weight: 750;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+
+        #movement-status {
+            color: var(--amber);
+        }
+
+        #timestamp {
+            color: var(--blue);
+            font-size: 1.5rem;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 32px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            border: 1px solid var(--line);
+            color: var(--muted);
+            background: #121518;
+        }
+
+        .connected {
+            color: var(--green);
+            border-color: rgba(67, 209, 122, 0.7);
+            background: rgba(67, 209, 122, 0.08);
+        }
+
+        .disconnected {
+            color: var(--red);
+            border-color: rgba(255, 93, 99, 0.7);
+            background: rgba(255, 93, 99, 0.08);
+        }
+
+        .stale {
+            color: var(--amber);
+            border-color: rgba(255, 189, 74, 0.7);
+            background: rgba(255, 189, 74, 0.08);
+        }
+
+        #target-info,
+        #confidence {
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        #log-panel {
+            grid-column: 1 / -1;
+            max-height: 230px;
+            overflow-y: auto;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 0.88rem;
+        }
+
+        .log-entry {
+            padding: 7px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            color: #c5cdd2;
+        }
+
+        .active-update {
+            border-color: rgba(74, 163, 255, 0.75);
+        }
+
+        @media (max-width: 820px) {
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            main {
+                grid-template-columns: 1fr;
+            }
+
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="topbar">
+            <div>
+                <h1>Love FaceLock</h1>
+                <div class="subtitle">BENAX single-speaker camera control</div>
+            </div>
+            <div id="connection-status" class="badge disconnected">Disconnected</div>
+        </div>
+    </header>
+
+    <main>
+        <section class="panel face-panel">
+            <h2>Speaker Snapshot</h2>
+            <div id="face-container">
+                <img id="face-image" src="" alt="Locked speaker snapshot">
+                <div id="no-face-msg">Waiting for Love...</div>
+            </div>
+        </section>
+
+        <section class="status-grid">
+            <div class="metric wide">
+                <div class="label">Servo Command</div>
+                <div id="movement-status" class="value">WAITING</div>
+                <div id="target-info">Target: --</div>
+                <div id="confidence">Confidence: --</div>
+                <div id="freshness">Waiting for live MQTT data...</div>
+            </div>
+
+            <div class="metric">
+                <div class="label">Lock State</div>
+                <div style="margin-top: 14px;">
+                    <span id="lock-status" class="badge">Searching</span>
+                </div>
+            </div>
+
+            <div class="metric">
+                <div class="label">Last Update</div>
+                <div id="timestamp" class="value">--:--:--</div>
+            </div>
+        </section>
+
+        <section class="panel" id="log-panel">
+            <h2>Event Log</h2>
+            <div id="logs"></div>
+        </section>
+    </main>
+
+    <script>
+        const wsHost = window.location.hostname || 'localhost';
+        const wsUrl = `ws://${wsHost}:9002`;
+        let ws;
+
+        const statusEl = document.getElementById('movement-status');
+        const connEl = document.getElementById('connection-status');
+        const timeEl = document.getElementById('timestamp');
+        const confEl = document.getElementById('confidence');
+        const logsEl = document.getElementById('logs');
+        const targetEl = document.getElementById('target-info');
+        const lockEl = document.getElementById('lock-status');
+        const faceImageEl = document.getElementById('face-image');
+        const noFaceMsgEl = document.getElementById('no-face-msg');
+        const freshnessEl = document.getElementById('freshness');
+        let hasFaceImage = false;
+        let lastVisionUpdate = 0;
+        let staleLogged = false;
+        const STALE_AFTER_MS = 5000;
+
+        function connect() {
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                connEl.textContent = 'Connected';
+                connEl.className = 'badge connected';
+                addLog('Backend connected');
+            };
+
+            ws.onclose = () => {
+                connEl.textContent = 'Disconnected';
+                connEl.className = 'badge disconnected';
+                addLog('Connection lost');
+                setTimeout(connect, 3000);
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'STATUS') {
+                        addLog(data.message);
+                        return;
+                    }
+                    if (data.status) {
+                        updateDashboard(data);
+                    }
+                } catch (e) {
+                    console.log('Non-JSON message:', event.data);
+                }
+            };
+        }
+
+        function updateDashboard(data) {
+            lastVisionUpdate = Date.now();
+            staleLogged = false;
+            statusEl.textContent = data.status;
+            if (data.target) targetEl.textContent = `Target: ${data.target}`;
+            freshnessEl.textContent = 'Live MQTT data received just now';
+            freshnessEl.style.color = '#43d17a';
+
+            if (data.face_image) {
+                faceImageEl.src = 'data:image/jpeg;base64,' + data.face_image;
+                faceImageEl.style.display = 'block';
+                noFaceMsgEl.style.display = 'none';
+                hasFaceImage = true;
+            } else if (!data.locked && !hasFaceImage) {
+                faceImageEl.style.display = 'none';
+                noFaceMsgEl.style.display = 'block';
+            }
+
+            if (data.locked) {
+                lockEl.textContent = 'Locked';
+                lockEl.className = 'badge connected';
+            } else {
+                lockEl.textContent = 'Searching';
+                lockEl.className = 'badge';
+            }
+
+            if (data.status === 'MOVE_LEFT' || data.status === 'MOVE_RIGHT') {
+                statusEl.style.color = '#4aa3ff';
+            } else if (data.status === 'CENTERED') {
+                statusEl.style.color = '#43d17a';
+            } else if (data.status === 'NO_FACE' || data.status === 'OUT_OF_FRAME') {
+                statusEl.style.color = '#ffbd4a';
+            } else {
+                statusEl.style.color = '#9aa6ad';
+            }
+
+            statusEl.parentElement.classList.remove('active-update');
+            void statusEl.parentElement.offsetWidth;
+            statusEl.parentElement.classList.add('active-update');
+
+            if (typeof data.confidence === 'number') {
+                confEl.textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+            }
+
+            timeEl.textContent = new Date().toLocaleTimeString();
+            addLog(`${data.status} | ${data.target || '--'} | ${(Number(data.confidence || 0) * 100).toFixed(1)}%`);
+        }
+
+        function markStaleIfNeeded() {
+            if (!lastVisionUpdate) return;
+            const age = Date.now() - lastVisionUpdate;
+            if (age < STALE_AFTER_MS) return;
+
+            statusEl.textContent = 'WAITING';
+            statusEl.style.color = '#ffbd4a';
+            lockEl.textContent = 'No live data';
+            lockEl.className = 'badge stale';
+            confEl.textContent = 'Confidence: --';
+            freshnessEl.textContent = `Last vision update was ${Math.round(age / 1000)}s ago`;
+            freshnessEl.style.color = '#ffbd4a';
+
+            if (!staleLogged) {
+                addLog('Vision MQTT stream is stale');
+                staleLogged = true;
+            }
+        }
+
+        function addLog(msg) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            logsEl.insertBefore(entry, logsEl.firstChild);
+        }
+
+        connect();
+        setInterval(markStaleIfNeeded, 1000);
+    </script>
+</body>
+
+</html>

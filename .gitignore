@@ -1,0 +1,8 @@
+.venv/
+venv/
+venv310/
+node_modules/
+__pycache__/
+*.pyc
+*_history_*.txt
+*_mqtt_evidence_*.csv
